@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cem Games</title>
+
+<style>
+*{
+  margin:0;padding:0;box-sizing:border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+body{font-family:Poppins,sans-serif;background:#0f0f0f;color:white;overflow:hidden;}
+
+button, div{outline:none;}
+button:focus, div:focus{outline:none;}
+button:active, div:active{outline:none;}
+
+#menu{
+  position:fixed;width:100%;height:100vh;
+  display:flex;justify-content:center;align-items:center;
+}
+.btn{
+  display:block;
+  margin:10px auto;
+  padding:12px 20px;
+  border:none;
+  border-radius:15px;
+  background:#ff4d6d;
+  color:white;
+  cursor:pointer;
+  box-shadow:0 0 10px #ff4d6d;
+  transition:0.2s;
+}
+.btn:hover{
+  transform:scale(1.1);
+  box-shadow:0 0 20px #ff4d6d;
+}
+
+.game{display:none;}
+.back{position:fixed;top:20px;right:20px;}
+
+/* GAME1 */
+#heart{position:absolute;font-size:50px;}
+#hitbox{position:absolute;width:80px;height:80px;}
+#levelText{position:fixed;top:20px;left:50%;transform:translateX(-50%);}
+#timer{position:fixed;top:20px;right:20px;color:#ff4d6d;}
+
+#sideBar{
+  position:fixed;
+  left:0;top:0;
+  width:10px;height:100%;
+  background:linear-gradient(to bottom,#ff4d6d,#ff9aa2,#ff4d6d);
+  box-shadow:0 0 15px #ff4d6d;
+}
+
+/* GAME2 */
+#memoryGrid{
+  display:grid;
+  grid-template-columns:repeat(4,110px);
+  gap:15px;
+  justify-content:center;
+  margin-top:100px;
+}
+.card{
+  width:110px;height:110px;
+  background:#222;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:15px;
+  font-size:26px;
+}
+.open{background:#ff4d6d;}
+
+#memoryText{
+  position:fixed;
+  bottom:80px;
+  width:100%;
+  text-align:center;
+  font-size:30px;
+  font-weight:bold;
+  color:#ff4d6d;
+  text-shadow:0 0 10px #ff4d6d;
+}
+
+/* GAME3 */
+.heartItem{
+  position:absolute;
+  font-size:32px;
+  cursor:pointer;
+}
+
+#scoreText{
+  position:fixed;
+  top:20px;
+  left:20px;
+  font-size:22px;
+  background:#ff4d6d;
+  padding:6px 12px;
+  border-radius:10px;
+  box-shadow:0 0 10px #ff4d6d;
+}
+
+#timeText{
+  position:fixed;
+  top:20px;
+  right:20px;
+}
+
+/* SHAKE */
+@keyframes shake{
+  0%{transform:translate(0);}
+  25%{transform:translate(-5px);}
+  50%{transform:translate(5px);}
+  75%{transform:translate(-5px);}
+  100%{transform:translate(0);}
+}
+.shake{animation:shake 0.3s;}
+
+/* POP */
+.pop{
+  position:absolute;
+  font-size:30px;
+  pointer-events:none;
+  animation:popAnim 0.4s forwards;
+}
+@keyframes popAnim{
+  0%{transform:scale(1);opacity:1;}
+  100%{transform:scale(2);opacity:0;}
+}
+
+/* END */
+#endScreen{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.95);
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  font-size:28px;
+  text-align:center;
+  text-shadow:0 0 10px #ff4d6d;
+}
+</style>
+</head>
+
+<body>
+
+<div id="menu">
+  <div>
+    <h1>🎮 Cem Games</h1>
+    <p style="text-align:center;">Bedia’ya özel ❤️</p>
+
+    <button class="btn" onclick="startGame1()">❤️ Kalbimi Yakala</button>
+    <button class="btn" onclick="startGame2()">🧠 Kalp Hafızası</button>
+    <button class="btn" onclick="startGame3()">⚡ Kalbi Vur</button>
+  </div>
+</div>
+
+<div id="game1" class="game">
+  <div id="sideBar"></div>
+  <div id="levelText">Level 1</div>
+  <div id="timer">20</div>
+  <div id="heart">❤️</div>
+  <div id="hitbox"></div>
+  <button class="btn back" onclick="goMenu()">Menü</button>
+</div>
+
+<div id="game2" class="game">
+  <div id="memoryGrid"></div>
+  <div id="memoryText"></div>
+  <button class="btn back" onclick="goMenu()">Menü</button>
+</div>
+
+<div id="game3" class="game">
+  <div id="scoreText">Skor: 0</div>
+  <div id="timeText">15</div>
+  <button class="btn back" onclick="goMenu()">Menü</button>
+</div>
+
+<div id="endScreen">
+  <div id="endText"></div>
+  <button class="btn" onclick="goMenu()">Menüye dön</button>
+</div>
+
+<script>
+const menu=document.getElementById("menu");
+const endScreen=document.getElementById("endScreen");
+const endText=document.getElementById("endText");
+
+function clearHearts(){
+  document.querySelectorAll(".heartItem").forEach(h=>h.remove());
+}
+
+/* GAME1 */
+let x,y,speed,level,time,run;
+
+function startGame1(){
+  menu.style.display="none";
+  game1.style.display="block";
+
+  x=200;y=200;speed=3;level=1;time=20;run=true;
+  levelText.innerText="Level 1";
+  timer.innerText=time;
+
+  let t=setInterval(()=>{
+    if(!run)return clearInterval(t);
+    time--;
+    timer.innerText=time;
+    if(time<=0){
+      showEnd("Süre bitti 💔");
+      run=false;
+    }
+  },1000);
+}
+
+setInterval(()=>{
+  if(!run)return;
+
+  x+=(Math.random()-0.5)*speed*20;
+  y+=(Math.random()-0.5)*speed*20;
+  y += (innerHeight/2 - y) * 0.02;
+
+  heart.style.left=x+"px";
+  heart.style.top=y+"px";
+  hitbox.style.left=x+"px";
+  hitbox.style.top=y+"px";
+},80);
+
+hitbox.addEventListener("pointerdown",()=>{
+  if(!run)return;
+  level++;speed+=1;
+  levelText.innerText="Level "+level;
+
+  if(level>6){
+    run=false;
+    showEnd("Kalbimi yakaladın ❤️<br><br>Belki de başından beri senindi zaten 😌");
+  }
+});
+
+/* GAME2 */
+let first=null,lock=false;
+let words=["Seni","unutmak","mümkün","değil"];
+let foundWords=[];
+
+function updateSentence(){
+  let order=["Seni","unutmak","mümkün","değil"];
+  let result=order.filter(w=>foundWords.includes(w));
+  memoryText.innerText=result.join(" ")+" ❤️";
+
+  if(foundWords.length===4){
+    setTimeout(()=>{
+      showEnd("Seni unutmak mümkün değil ❤️<br>Ben de unutamam 😌");
+    },500);
+  }
+}
+
+function startGame2(){
+  menu.style.display="none";
+  game2.style.display="block";
+
+  memoryGrid.innerHTML="";
+  memoryText.innerText="";
+  foundWords=[];
+  first=null;
+
+  let cards=[...words,...words].sort(()=>Math.random()-0.5);
+
+  cards.forEach(w=>{
+    let d=document.createElement("div");
+    d.className="card";
+
+    d.onclick=()=>{
+      if(lock||d.classList.contains("open"))return;
+
+      d.innerText=w;
+      d.classList.add("open");
+
+      if(!first){
+        first=d;
+      }else{
+        if(first.innerText===w){
+
+          if(!foundWords.includes(w)){
+            foundWords.push(w);
+          }
+
+          updateSentence();
+          first=null;
+
+        }else{
+          lock=true;
+          setTimeout(()=>{
+            d.innerText="";
+            first.innerText="";
+            d.classList.remove("open");
+            first.classList.remove("open");
+            first=null;
+            lock=false;
+          },500);
+        }
+      }
+    };
+
+    memoryGrid.appendChild(d);
+  });
+}
+
+/* GAME3 */
+let score=0,timeLeft=15,combo=1,lastClick=0;
+
+function startGame3(){
+  menu.style.display="none";
+  game3.style.display="block";
+
+  score=0;timeLeft=15;combo=1;
+  scoreText.innerText="Skor: 0";
+  timeText.innerText=timeLeft;
+
+  let spawn=setInterval(spawnHeart,500);
+
+  let timer=setInterval(()=>{
+    timeLeft--;
+    timeText.innerText=timeLeft;
+
+    if(timeLeft<=0){
+      clearInterval(timer);
+      clearInterval(spawn);
+      showEnd("Skorun: "+score+" ❤️<br><br>Ne kadar kaçarsan kaç...<br>yine kalbime vuruyorsun 😏");
+    }
+  },1000);
+}
+
+function spawnHeart(){
+  let h=document.createElement("div");
+  h.className="heartItem";
+
+  let fake=Math.random()<0.3;
+  h.innerText=fake?"💣":"❤️";
+
+  h.style.left=Math.random()*(innerWidth-50)+"px";
+  h.style.top=Math.random()*(innerHeight-50)+"px";
+
+  h.onclick=()=>{
+    let now=Date.now();
+
+    let pop=document.createElement("div");
+    pop.className="pop";
+    pop.innerText=fake?"💥":"✨";
+    pop.style.left=h.style.left;
+    pop.style.top=h.style.top;
+    document.body.appendChild(pop);
+    setTimeout(()=>pop.remove(),400);
+
+    if(fake){
+      score-=2;
+      document.body.classList.add("shake");
+      setTimeout(()=>document.body.classList.remove("shake"),300);
+    }else{
+      if(now-lastClick<400) combo++;
+      else combo=1;
+
+      score+=combo;
+      lastClick=now;
+    }
+
+    scoreText.innerText="Skor: "+score+" (x"+combo+")";
+    h.remove();
+  };
+
+  document.body.appendChild(h);
+  setTimeout(()=>h.remove(),1200);
+}
+
+/* END */
+function showEnd(text){
+  clearHearts();
+  game1.style.display="none";
+  game2.style.display="none";
+  game3.style.display="none";
+  endScreen.style.display="flex";
+  endText.innerHTML=text;
+}
+
+function goMenu(){
+  location.reload();
+}
+</script>
+
+</body>
+</html>
